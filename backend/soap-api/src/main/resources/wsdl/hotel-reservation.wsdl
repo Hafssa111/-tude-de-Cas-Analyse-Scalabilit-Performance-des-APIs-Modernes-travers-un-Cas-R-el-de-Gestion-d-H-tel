@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:tns="http://hotel.reservation.com/wsdl"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  targetNamespace="http://hotel.reservation.com/wsdl"
+                  name="HotelReservationService">
+
+    <!-- Types complexes -->
+    <wsdl:types>
+        <xsd:schema targetNamespace="http://hotel.reservation.com/wsdl">
+            
+            <!-- Type Client -->
+            <xsd:complexType name="Client">
+                <xsd:sequence>
+                    <xsd:element name="id" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="nom" type="xsd:string"/>
+                    <xsd:element name="prenom" type="xsd:string"/>
+                    <xsd:element name="email" type="xsd:string"/>
+                    <xsd:element name="telephone" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Type Chambre -->
+            <xsd:complexType name="Chambre">
+                <xsd:sequence>
+                    <xsd:element name="id" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="type" type="xsd:string"/>
+                    <xsd:element name="prix" type="xsd:decimal"/>
+                    <xsd:element name="disponible" type="xsd:boolean"/>
+                    <xsd:element name="numero" type="xsd:string"/>
+                    <xsd:element name="etage" type="xsd:int"/>
+                    <xsd:element name="description" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Type Réservation -->
+            <xsd:complexType name="Reservation">
+                <xsd:sequence>
+                    <xsd:element name="id" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="client" type="tns:Client"/>
+                    <xsd:element name="chambre" type="tns:Chambre"/>
+                    <xsd:element name="dateDebut" type="xsd:date"/>
+                    <xsd:element name="dateFin" type="xsd:date"/>
+                    <xsd:element name="preferences" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="statut" type="xsd:string" minOccurs="0"/>
+                    <xsd:element name="prixTotal" type="xsd:decimal" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Types pour les requêtes/réponses -->
+            <xsd:complexType name="CreateReservationRequest">
+                <xsd:sequence>
+                    <xsd:element name="reservation" type="tns:Reservation"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="CreateReservationResponse">
+                <xsd:sequence>
+                    <xsd:element name="reservation" type="tns:Reservation"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="GetReservationRequest">
+                <xsd:sequence>
+                    <xsd:element name="id" type="xsd:string"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="GetReservationResponse">
+                <xsd:sequence>
+                    <xsd:element name="reservation" type="tns:Reservation" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="UpdateReservationRequest">
+                <xsd:sequence>
+                    <xsd:element name="id" type="xsd:string"/>
+                    <xsd:element name="reservation" type="tns:Reservation"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="UpdateReservationResponse">
+                <xsd:sequence>
+                    <xsd:element name="reservation" type="tns:Reservation" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="DeleteReservationRequest">
+                <xsd:sequence>
+                    <xsd:element name="id" type="xsd:string"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="DeleteReservationResponse">
+                <xsd:sequence>
+                    <xsd:element name="success" type="xsd:boolean"/>
+                    <xsd:element name="message" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <xsd:complexType name="ServiceException">
+                <xsd:sequence>
+                    <xsd:element name="errorCode" type="xsd:string"/>
+                    <xsd:element name="errorMessage" type="xsd:string"/>
+                    <xsd:element name="timestamp" type="xsd:dateTime" minOccurs="0"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+        </xsd:schema>
+    </wsdl:types>
+
+    <!-- Messages -->
+    <wsdl:message name="CreateReservationRequest">
+        <wsdl:part name="parameters" element="tns:CreateReservationRequest"/>
+    </wsdl:message>
+
+    <wsdl:message name="CreateReservationResponse">
+        <wsdl:part name="parameters" element="tns:CreateReservationResponse"/>
+    </wsdl:message>
+
+    <wsdl:message name="GetReservationRequest">
+        <wsdl:part name="parameters" element="tns:GetReservationRequest"/>
+    </wsdl:message>
+
+    <wsdl:message name="GetReservationResponse">
+        <wsdl:part name="parameters" element="tns:GetReservationResponse"/>
+    </wsdl:message>
+
+    <wsdl:message name="UpdateReservationRequest">
+        <wsdl:part name="parameters" element="tns:UpdateReservationRequest"/>
+    </wsdl:message>
+
+    <wsdl:message name="UpdateReservationResponse">
+        <wsdl:part name="parameters" element="tns:UpdateReservationResponse"/>
+    </wsdl:message>
+
+    <wsdl:message name="DeleteReservationRequest">
+        <wsdl:part name="parameters" element="tns:DeleteReservationRequest"/>
+    </wsdl:message>
+
+    <wsdl:message name="DeleteReservationResponse">
+        <wsdl:part name="parameters" element="tns:DeleteReservationResponse"/>
+    </wsdl:message>
+
+    <wsdl:message name="ServiceException">
+        <wsdl:part name="parameters" element="tns:ServiceException"/>
+    </wsdl:message>
+
+    <!-- Port Type -->
+    <wsdl:portType name="HotelReservationPortType">
+        <wsdl:operation name="createReservation">
+            <wsdl:input message="tns:CreateReservationRequest"/>
+            <wsdl:output message="tns:CreateReservationResponse"/>
+            <wsdl:fault name="ServiceException" message="tns:ServiceException"/>
+        </wsdl:operation>
+
+        <wsdl:operation name="getReservation">
+            <wsdl:input message="tns:GetReservationRequest"/>
+            <wsdl:output message="tns:GetReservationResponse"/>
+            <wsdl:fault name="ServiceException" message="tns:ServiceException"/>
+        </wsdl:operation>
+
+        <wsdl:operation name="updateReservation">
+            <wsdl:input message="tns:UpdateReservationRequest"/>
+            <wsdl:output message="tns:UpdateReservationResponse"/>
+            <wsdl:fault name="ServiceException" message="tns:ServiceException"/>
+        </wsdl:operation>
+
+        <wsdl:operation name="deleteReservation">
+            <wsdl:input message="tns:DeleteReservationRequest"/>
+            <wsdl:output message="tns:DeleteReservationResponse"/>
+            <wsdl:fault name="ServiceException" message="tns:ServiceException"/>
+        </wsdl:operation>
+
+        <wsdl:operation name="getAllReservations">
+            <wsdl:input message="tns:GetAllReservationsRequest"/>
+            <wsdl:output message="tns:GetAllReservationsResponse"/>
+            <wsdl:fault name="ServiceException" message="tns:ServiceException"/>
+        </wsdl:operation>
+    </wsdl:portType>
+
+    <!-- Messages additionnels pour getAllReservations -->
+    <wsdl:message name="GetAllReservationsRequest">
+        <wsdl:part name="parameters" element="tns:EmptyRequest"/>
+    </wsdl:message>
+
+    <wsdl:message name="GetAllReservationsResponse">
+        <wsdl:part name="parameters" element="tns:GetAllReservationsResponse"/>
+    </wsdl:message>
+
+    <wsdl:complexType name="EmptyRequest">
+        <xsd:sequence/>
+    </wsdl:complexType>
+
+    <wsdl:complexType name="GetAllReservationsResponse">
+        <xsd:sequence>
+            <xsd:element name="reservations" type="tns:ArrayOfReservation"/>
+        </xsd:sequence>
+    </wsdl:complexType>
+
+    <xsd:complexType name="ArrayOfReservation">
+        <xsd:sequence>
+            <xsd:element name="reservation" type="tns:Reservation" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <!-- Binding -->
+    <wsdl:binding name="HotelReservationBinding" type="tns:HotelReservationPortType">
+        <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+        
+        <wsdl:operation name="createReservation">
+            <soap:operation soapAction="http://hotel.reservation.com/createReservation"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <soap:body use="literal"/>
+            </wsdl:output>
+            <wsdl:fault name="ServiceException">
+                <soap:fault use="literal" name="ServiceException"/>
+            </wsdl:fault>
+        </wsdl:operation>
+
+        <wsdl:operation name="getReservation">
+            <soap:operation soapAction="http://hotel.reservation.com/getReservation"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <soap:body use="literal"/>
+            </wsdl:output>
+            <wsdl:fault name="ServiceException">
+                <soap:fault use="literal" name="ServiceException"/>
+            </wsdl:fault>
+        </wsdl:operation>
+
+        <wsdl:operation name="updateReservation">
+            <soap:operation soapAction="http://hotel.reservation.com/updateReservation"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <soap:body use="literal"/>
+            </wsdl:output>
+            <wsdl:fault name="ServiceException">
+                <soap:fault use="literal" name="ServiceException"/>
+            </wsdl:fault>
+        </wsdl:operation>
+
+        <wsdl:operation name="deleteReservation">
+            <soap:operation soapAction="http://hotel.reservation.com/deleteReservation"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <soap:body use="literal"/>
+            </wsdl:output>
+            <wsdl:fault name="ServiceException">
+                <soap:fault use="literal" name="ServiceException"/>
+            </wsdl:fault>
+        </wsdl:operation>
+
+        <wsdl:operation name="getAllReservations">
+            <soap:operation soapAction="http://hotel.reservation.com/getAllReservations"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <soap:body use="literal"/>
+            </wsdl:output>
+            <wsdl:fault name="ServiceException">
+                <soap:fault use="literal" name="ServiceException"/>
+            </wsdl:fault>
+        </wsdl:operation>
+    </wsdl:binding>
+
+    <!-- Service -->
+    <wsdl:service name="HotelReservationService">
+        <wsdl:documentation>
+            Service SOAP pour la gestion des réservations d'hôtel.
+            Étude de cas : Analyse Scalabilité/Performance des APIs Modernes.
+            
+            Opérations supportées :
+            - createReservation : Créer une nouvelle réservation
+            - getReservation : Consulter une réservation par ID
+            - updateReservation : Modifier une réservation existante
+            - deleteReservation : Supprimer une réservation
+            - getAllReservations : Lister toutes les réservations
+            
+            Endpoint : http://localhost:8081/services
+            Namespace : http://hotel.reservation.com/wsdl
+        </wsdl:documentation>
+        
+        <wsdl:port name="HotelReservationPort" binding="tns:HotelReservationBinding">
+            <soap:address location="http://localhost:8081/services"/>
+        </wsdl:port>
+    </wsdl:service>
+
+</wsdl:definitions>

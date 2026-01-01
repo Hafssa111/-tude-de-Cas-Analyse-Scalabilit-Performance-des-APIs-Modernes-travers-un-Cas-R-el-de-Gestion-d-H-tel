@@ -1,0 +1,552 @@
+# Déploiement Kubernetes pour l'étude de cas performance APIs
+# Étude de cas : Analyse Scalabilité/Performance des APIs Modernes
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-reservation-study
+  namespace: hotel-reservation
+  labels:
+    app: hotel-reservation-study
+    version: "1.0.0"
+    environment: "test"
+
+---
+# Déploiement de l'API REST
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-rest-api
+  namespace: hotel-reservation
+  labels:
+    app: hotel-rest-api
+    tier: backend
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hotel-rest-api
+  template:
+    metadata:
+      labels:
+        app: hotel-rest-api
+        tier: backend
+    spec:
+      containers:
+      - name: rest-api
+        image: hotel-reservation/rest-api:latest
+        ports:
+          - containerPort: 8080
+            name: http
+        env:
+          - name: SPRING_PROFILES_ACTIVE
+            value: "prod"
+          - name: DB_HOST
+            value: "mysql-service"
+          - name: DB_PORT
+            value: "3306"
+          - name: DB_NAME
+            value: "hotel_reservation"
+          - name: DB_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: username
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: password
+          - name: JAVA_OPTS
+            value: "-Xms1g -Xmx4g -XX:+UseG1GC -XX:+UseStringDeduplication"
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-rest-api-service
+  namespace: hotel-reservation
+  labels:
+    app: hotel-rest-api
+spec:
+  selector:
+    app: hotel-rest-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+  type: LoadBalancer
+
+---
+# Déploiement de l'API SOAP
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-soap-api
+  namespace: hotel-reservation
+  labels:
+    app: hotel-soap-api
+    tier: backend
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hotel-soap-api
+  template:
+    metadata:
+      labels:
+        app: hotel-soap-api
+        tier: backend
+    spec:
+      containers:
+      - name: soap-api
+        image: hotel-reservation/soap-api:latest
+        ports:
+          - containerPort: 8081
+            name: http
+        env:
+          - name: SPRING_PROFILES_ACTIVE
+            value: "prod"
+          - name: DB_HOST
+            value: "mysql-service"
+          - name: DB_PORT
+            value: "3306"
+          - name: DB_NAME
+            value: "hotel_reservation"
+          - name: DB_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: username
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: password
+          - name: JAVA_OPTS
+            value: "-Xms1g -Xmx3g -XX:+UseG1GC -XX:+UseStringDeduplication"
+        resources:
+          requests:
+            memory: "1.5Gi"
+            cpu: "750m"
+          limits:
+            memory: "3Gi"
+            cpu: "1500m"
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-soap-api-service
+  namespace: hotel-reservation
+  labels:
+    app: hotel-soap-api
+spec:
+  selector:
+    app: hotel-soap-api
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+  type: LoadBalancer
+
+---
+# Déploiement de l'API GraphQL
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-graphql-api
+  namespace: hotel-reservation
+  labels:
+    app: hotel-graphql-api
+    tier: backend
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hotel-graphql-api
+  template:
+    metadata:
+      labels:
+        app: hotel-graphql-api
+        tier: backend
+    spec:
+      containers:
+      - name: graphql-api
+        image: hotel-reservation/graphql-api:latest
+        ports:
+          - containerPort: 4000
+            name: http
+        env:
+          - name: NODE_ENV
+            value: "production"
+          - name: DB_HOST
+            value: "mysql-service"
+          - name: DB_PORT
+            value: "3306"
+          - name: DB_NAME
+            value: "hotel_reservation"
+          - name: DB_USER
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: username
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: password
+          - name: PORT
+            value: "4000"
+        resources:
+          requests:
+            memory: "1.2Gi"
+            cpu: "800m"
+          limits:
+            memory: "2.5Gi"
+            cpu: "1600m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-graphql-api-service
+  namespace: hotel-reservation
+  labels:
+    app: hotel-graphql-api
+spec:
+  selector:
+    app: hotel-graphql-api
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+  type: LoadBalancer
+
+---
+# Déploiement de l'API gRPC
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-grpc-api
+  namespace: hotel-reservation
+  labels:
+    app: hotel-grpc-api
+    tier: backend
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hotel-grpc-api
+  template:
+    metadata:
+      labels:
+        app: hotel-grpc-api
+        tier: backend
+    spec:
+      containers:
+      - name: grpc-api
+        image: hotel-reservation/grpc-api:latest
+        ports:
+          - containerPort: 50051
+            name: grpc
+        env:
+          - name: DB_HOST
+            value: "mysql-service"
+          - name: DB_PORT
+            value: "3306"
+          - name: DB_NAME
+            value: "hotel_reservation"
+          - name: DB_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: username
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: password
+          - name: GRPC_PORT
+            value: "50051"
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "1000m"
+          limits:
+            memory: "3Gi"
+            cpu: "2000m"
+        livenessProbe:
+          exec:
+            command:
+              - /bin/grpc_health_probe
+            initialDelaySeconds: 60
+            periodSeconds: 30
+        readinessProbe:
+          exec:
+            command:
+              - /bin/grpc_health_probe
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-grpc-api-service
+  namespace: hotel-reservation
+  labels:
+    app: hotel-grpc-api
+spec:
+  selector:
+    app: hotel-grpc-api
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: grpc
+  type: LoadBalancer
+
+---
+# Déploiement de MySQL
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: hotel-reservation
+  labels:
+    app: mysql
+    tier: database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+        tier: database
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        ports:
+          - containerPort: 3306
+            name: mysql
+        env:
+          - name: MYSQL_ROOT_PASSWORD
+            value: "root_password"
+          - name: MYSQL_DATABASE
+            value: "hotel_reservation"
+          - name: MYSQL_USER
+            value: "hotel_user"
+          - name: MYSQL_PASSWORD
+            value: "hotel_password"
+        volumeMounts:
+          - name: mysql-data
+            mountPath: /var/lib/mysql
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1000m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+        livenessProbe:
+          exec:
+            command:
+              - mysqladmin ping -h localhost
+            initialDelaySeconds: 30
+            periodSeconds: 30
+        readinessProbe:
+          exec:
+            command:
+              - mysqladmin ping -h localhost
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service
+  namespace: hotel-reservation
+  labels:
+    app: mysql
+spec:
+  selector:
+    app: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  namespace: hotel-reservation
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+# Déploiement du Frontend
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-frontend
+  namespace: hotel-reservation
+  labels:
+    app: hotel-frontend
+    tier: frontend
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hotel-frontend
+  template:
+    metadata:
+      labels:
+        app: hotel-frontend
+        tier: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: hotel-reservation/frontend:latest
+        ports:
+          - containerPort: 3000
+            name: http
+        env:
+          - name: REACT_APP_REST_API_URL
+            value: "http://hotel-rest-api-service"
+          - name: REACT_APP_GRAPHQL_API_URL
+            value: "http://hotel-graphql-api-service"
+          - name: REACT_APP_GRPC_API_URL
+            value: "http://hotel-grpc-api-service"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-frontend-service
+  namespace: hotel-reservation
+  labels:
+    app: hotel-frontend
+spec:
+  selector:
+    app: hotel-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+  type: LoadBalancer
+
+---
+# Secrets pour les identifiants de base de données
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: hotel-reservation
+type: Opaque
+data:
+  username: "hotel_user"
+  password: "hotel_password"
+
+---
+# Ingress pour l'accès externe
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hotel-reservation-ingress
+  namespace: hotel-reservation
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+    - hosts:
+      - hotel-api.example.com
+      - hotel.study.example.com
+  rules:
+    - host: hotel-api.example.com
+      http:
+        paths:
+          - path: /api
+            backend:
+              serviceName: hotel-rest-api-service
+              servicePort: http
+    - host: hotel-api.example.com
+      http:
+        paths:
+          - path: /soap
+            backend:
+              serviceName: hotel-soap-api-service
+              servicePort: http
+    - host: hotel-api.example.com
+      http:
+        paths:
+          - path: /graphql
+            backend:
+              serviceName: hotel-graphql-api-service
+              servicePort: http
+    - host: hotel.study.example.com
+      http:
+        paths:
+          - path: /*
+            backend:
+              serviceName: hotel-frontend-service
+              servicePort: http

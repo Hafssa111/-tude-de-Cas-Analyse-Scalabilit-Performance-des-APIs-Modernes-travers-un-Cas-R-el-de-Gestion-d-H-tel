@@ -1,0 +1,220 @@
+# Configuration de l'application REST API pour l'étude de cas performance
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 10
+    connection-timeout: 20000
+    max-connections: 8192
+
+spring:
+  application:
+    name: hotel-reservation-rest-api
+  
+  profiles:
+    active: dev
+  
+  # Configuration de la base de données
+  datasource:
+    url: jdbc:mysql://localhost:3306/hotel_reservation?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: hotel_user
+    password: hotel_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+      max-lifetime: 1200000
+  
+  # Configuration JPA
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  
+  # Configuration Jackson
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  
+  # Configuration de la validation
+  validation:
+    mode: auto
+
+# Configuration de l'actuator pour le monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,httptrace,env,configprops
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+    tags:
+      application: hotel-reservation-rest-api
+  
+  # Configuration du tracing
+  tracing:
+    sampling:
+      probability: 1.0
+
+# Configuration OpenAPI/Swagger
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  info:
+    title: Hotel Reservation REST API
+    description: API REST pour la gestion des réservations d'hôtel - Étude de cas performance
+    version: 1.0.0
+    contact:
+      name: Étude de Cas Performance APIs
+      email: test@example.com
+
+# Configuration du logging
+logging:
+  level:
+    com.hotel.reservation: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%logger{36}] - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%logger{36}] - %msg%n"
+  file:
+    name: logs/hotel-reservation-rest-api.log
+    max-size: 100MB
+    max-history: 30
+
+# Configuration de sécurité
+security:
+  jwt:
+    secret: hotelReservationSecretKeyForPerformanceTesting2024
+    expiration: 86400000 # 24 heures
+    refresh-expiration: 604800000 # 7 jours
+
+---
+# Profil de développement
+spring:
+  config:
+    activate:
+      on-profile: dev
+  
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
+  
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  
+  # Initialisation des données de test
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:data-test.sql
+
+logging:
+  level:
+    root: INFO
+    com.hotel.reservation: DEBUG
+
+---
+# Profil de test
+spring:
+  config:
+    activate:
+      on-profile: test
+  
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.hotel.reservation: INFO
+
+---
+# Profil de production
+spring:
+  config:
+    activate:
+      on-profile: prod
+  
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/hotel_reservation}
+    username: ${DB_USERNAME:hotel_user}
+    password: ${DB_PASSWORD:hotel_password}
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.hotel.reservation: INFO
+  file:
+    name: /var/log/hotel-reservation-rest-api.log
+
+server:
+  port: ${SERVER_PORT:8080}

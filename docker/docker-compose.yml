@@ -1,0 +1,358 @@
+version: '3.8'
+
+# Docker Compose pour l'infrastructure de test de performance
+# Étude de cas : Analyse Scalabilité/Performance des APIs Modernes
+
+services:
+  # Base de données MySQL partagée
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: hotel_reservation
+      MYSQL_USER: hotel_user
+      MYSQL_PASSWORD: hotel_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  # API REST de réservation
+  rest-api:
+    build:
+      context: ../backend/rest-api
+      dockerfile: ../../docker/rest-api/Dockerfile
+    container_name: hotel-rest-api
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/hotel_reservation
+      DB_USERNAME: hotel_user
+      DB_PASSWORD: hotel_password
+      SERVER_PORT: 8080
+      JAVA_OPTS: "-Xms1g -Xmx4g -XX:+UseG1GC -XX:+UseStringDeduplication"
+    ports:
+      - "8080:8080"
+      - "8081:8081"  # Port pour les métriques
+    volumes:
+      - rest-api-logs:/app/logs
+      - rest-api-config:/app/config
+    networks:
+      - hotel-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2.0'
+
+  # API SOAP de réservation
+  soap-api:
+    build:
+      context: ../backend/soap-api
+      dockerfile: ../../docker/soap-api/Dockerfile
+    container_name: hotel-soap-api
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/hotel_reservation
+      DB_USERNAME: hotel_user
+      DB_PASSWORD: hotel_password
+      SERVER_PORT: 8081
+    ports:
+      - "8081:8081"
+    volumes:
+      - soap-api-logs:/app/logs
+    networks:
+      - hotel-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+          cpus: '1.5'
+
+  # API GraphQL de réservation
+  graphql-api:
+    build:
+      context: ../backend/graphql-api
+      dockerfile: ../../docker/graphql-api/Dockerfile
+    container_name: hotel-graphql-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: hotel_reservation
+      DB_USER: hotel_user
+      DB_PASSWORD: hotel_password
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    volumes:
+      - graphql-api-logs:/app/logs
+    networks:
+      - hotel-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+
+  # API gRPC de réservation
+  grpc-api:
+    build:
+      context: ../backend/grpc-api
+      dockerfile: ../../docker/grpc-api/Dockerfile
+    container_name: hotel-grpc-api
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: hotel_reservation
+      DB_USER: hotel_user
+      DB_PASSWORD: hotel_password
+      GRPC_PORT: 50051
+    ports:
+      - "50051:50051"
+    volumes:
+      - grpc-api-logs:/app/logs
+    networks:
+      - hotel-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+
+  # Frontend React.js
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../../docker/frontend/Dockerfile
+    container_name: hotel-frontend
+    restart: unless-stopped
+    environment:
+      REACT_APP_REST_API_URL: http://localhost:8080/api
+      REACT_APP_GRAPHQL_API_URL: http://localhost:4000/graphql
+      REACT_APP_GRPC_API_URL: http://localhost:50051
+    ports:
+      - "3000:3000"
+    networks:
+      - hotel-network
+    depends_on:
+      - rest-api
+      - graphql-api
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  # Prometheus pour la collecte de métriques
+  prometheus:
+    image: prom/prometheus:v2.42.0
+    container_name: hotel-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - hotel-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+
+  # Grafana pour la visualisation des métriques
+  grafana:
+    image: grafana/grafana:9.5.1
+    container_name: hotel-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: false
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - hotel-network
+    depends_on:
+      - prometheus
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  # Jaeger pour le tracing distribué
+  jaeger:
+    image: jaegertracing/all-in-one:1.41
+    container_name: hotel-jaeger
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: true
+    ports:
+      - "16686:16686"  # UI Jaeger
+      - "14268:14268"  # HTTP collector
+      - "14250:14250"  # gRPC collector
+    networks:
+      - hotel-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  # Elasticsearch pour le logging centralisé
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.7.0
+    container_name: hotel-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - hotel-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+
+  # Kibana pour la visualisation des logs
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.7.0
+    container_name: hotel-kibana
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    networks:
+      - hotel-network
+    depends_on:
+      - elasticsearch
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  # JMeter Master pour les tests de charge distribués
+  jmeter-master:
+    image: justb4/jmeter:5.5
+    container_name: hotel-jmeter-master
+    restart: "no"
+    command: >
+      --nongui
+      --testfile /tests/HotelReservationREST.jmx
+      --jmeterlogfile /results/jmeter.log
+      --reportatendofloadtests
+      --summaryonly
+      --summariser
+      --summariser.out
+    volumes:
+      - ../tests/jmeter:/tests
+      - jmeter-results:/results
+    networks:
+      - hotel-network
+    depends_on:
+      - rest-api
+    profiles:
+      - testing
+
+  # k6 pour les tests de charge modernes
+  k6:
+    image: loadimpact/k6:0.42.0
+    container_name: hotel-k6
+    restart: "no"
+    command: >
+      run --vus 10 --duration 2m
+      --out json=/results/k6-results.json
+      --out prometheus-rw=http://prometheus:9090/api/v1/write
+      /tests/hotel-reservation-rest-test.js
+    volumes:
+      - ../tests/k6:/tests
+      - k6-results:/results
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: "p(50),p(95),p(99)"
+    networks:
+      - hotel-network
+    depends_on:
+      - rest-api
+      - prometheus
+    profiles:
+      - testing
+
+# Volumes persistants
+volumes:
+  mysql_data:
+  rest-api-logs:
+  rest-api-config:
+  soap-api-logs:
+  graphql-api-logs:
+  grpc-api-logs:
+  prometheus-data:
+  grafana-data:
+  elasticsearch-data:
+  jmeter-results:
+  k6-results:
+
+# Réseau partagé
+networks:
+  hotel-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

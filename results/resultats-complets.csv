@@ -1,0 +1,38 @@
+Type de Mesure,Categorie,Taille/Niveau,Operation/Critere,REST,SOAP,GraphQL,gRPC
+Temps de Reponse,1 KB,Créer,Latence (ms),45,125,52,28
+Temps de Reponse,1 KB,Consulter,Latence (ms),32,98,38,22
+Temps de Reponse,1 KB,Modifier,Latence (ms),48,135,55,31
+Temps de Reponse,1 KB,Supprimer,Latence (ms),35,102,41,25
+Temps de Reponse,10 KB,Créer,Latence (ms),78,245,89,45
+Temps de Reponse,10 KB,Consulter,Latence (ms),65,198,72,38
+Temps de Reponse,10 KB,Modifier,Latence (ms),85,268,95,52
+Temps de Reponse,10 KB,Supprimer,Latence (ms),70,212,78,42
+Temps de Reponse,100 KB,Créer,Latence (ms),145,485,168,78
+Temps de Reponse,100 KB,Consulter,Latence (ms),128,412,145,68
+Temps de Reponse,100 KB,Modifier,Latence (ms),162,525,185,88
+Temps de Reponse,100 KB,Supprimer,Latence (ms),135,445,152,75
+Debit,Charge,10 req/s,Débit (req/s),850,320,780,1200
+Debit,Charge,100 req/s,Débit (req/s),720,280,650,1050
+Debit,Charge,500 req/s,Débit (req/s),480,185,420,780
+Debit,Charge,1000 req/s,Débit (req/s),320,125,285,520
+CPU,Charge,10 req,CPU (%),12,28,15,8
+CPU,Charge,100 req,CPU (%),45,78,52,32
+CPU,Charge,500 req,CPU (%),78,92,85,58
+CPU,Charge,1000 req,CPU (%),89,98,93,72
+Memoire,Charge,10 req,Mémoire (MB),128,245,156,89
+Memoire,Charge,100 req,Mémoire (MB),385,685,445,268
+Memoire,Charge,500 req,Mémoire (MB),785,1285,925,545
+Memoire,Charge,1000 req,Mémoire (MB),1185,1685,1425,895
+Implementation,Temps,Heures,Temps (heures),24,48,32,36
+Implementation,Code,Lignes,Lignes de code,850,1450,1100,950
+Implementation,Outils,Disponibilité,Note,9,7,8,7
+Implementation,Apprentissage,Jours,Jours,2,7,4,5
+Securite,TLS,Support,Oui,Oui,Oui,Oui
+Securite,Auth,Type,JWT/OAuth2,WS-Security,JWT/OAuth2,TLS/mTLS
+Securite,Resistance,Niveau,7,9,7,9
+Resume,Latence,Moyenne (ms),75,285,85,42
+Resume,Debit,Moyenne (req/s),593,228,534,888
+Resume,CPU,Moyenne (%),56,74,61,43
+Resume,Memoire,Moyenne (MB),621,975,736,449
+Resume,Securite,Note,7,9,7,9
+Resume,Simplicite,Note,9,5,7,6

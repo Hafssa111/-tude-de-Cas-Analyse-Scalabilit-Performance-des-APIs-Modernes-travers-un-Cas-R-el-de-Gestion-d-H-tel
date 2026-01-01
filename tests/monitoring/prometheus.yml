@@ -1,0 +1,144 @@
+# Configuration Prometheus pour l'étude de cas performance APIs
+# Étude de cas : Analyse Scalabilité/Performance des APIs Modernes
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    study: 'hotel_reservation_performance'
+    environment: 'test'
+
+# Règles d'alertes
+rule_files:
+  - "alert_rules.yml"
+
+# Configuration de scraping
+scrape_configs:
+  # API REST - Spring Boot Actuator
+  - job_name: 'hotel-rest-api'
+    static_configs:
+      - targets: ['rest-api:8080']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+    honor_labels: true
+    scheme: http
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+        replacement: '${1}'
+
+  # API SOAP - Actuator (simulé)
+  - job_name: 'hotel-soap-api'
+    static_configs:
+      - targets: ['soap-api:8081']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+    honor_labels: true
+    scheme: http
+
+  # API GraphQL - Custom metrics (simulé)
+  - job_name: 'hotel-graphql-api'
+    static_configs:
+      - targets: ['graphql-api:4000']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    scheme: http
+
+  # API gRPC - Custom metrics (simulé)
+  - job_name: 'hotel-grpc-api'
+    static_configs:
+      - targets: ['grpc-api:50051']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    scheme: http
+
+  # Base de données MySQL
+  - job_name: 'hotel-mysql'
+    static_configs:
+      - targets: ['mysql:3306']
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    scheme: http
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+        replacement: '${1}'
+
+  # Node Exporter - Métriques système
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    scheme: http
+
+  # cAdvisor - Conteneurs Docker
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    scheme: http
+
+  # JMeter Metrics (pendant les tests)
+  - job_name: 'jmeter-metrics'
+    static_configs:
+      - targets: ['jmeter-master:9270']
+    scrape_interval: 5s
+    scrape_timeout: 3s
+    scheme: http
+    metrics_path: '/metrics'
+
+  # k6 Metrics (pendant les tests)
+  - job_name: 'k6-metrics'
+    static_configs:
+      - targets: ['k6:6565']
+    scrape_interval: 5s
+    scrape_timeout: 3s
+    scheme: http
+    metrics_path: '/metrics'
+
+# Configuration de distant storage (optionnel)
+remote_write:
+  - url: "http://prometheus-remote-storage/api/v1/write"
+    queue_config:
+      max_samples_per_send: 1000
+      max_shards: 200
+      capacity: 2500
+
+# Configuration du stockage local
+storage:
+  tsdb:
+    path.data: /prometheus
+    path.exemplar: /prometheus/exemplars
+    retention.time: 200h
+    retention.size: 10GB
+
+# Compression des données
+compression:
+  enabled: true
+
+# Limites pour protéger Prometheus
+limites:
+  - source_labels: [job]
+    regex: prometheus_replica_.*
+    action: drop
+
+# Alerting configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+# Enable the experimental feature
+enable_feature:
+  - promql_at_modulo_interval_selector: true
